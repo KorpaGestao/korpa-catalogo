@@ -469,18 +469,20 @@ html.ver-todos #todos{display:block;}
 .cd.cd-mini .cd-box span{font-size:8.5px;letter-spacing:.1em;margin-top:2px;}
 .ph-note{font-size:12.5px;opacity:.92;margin-top:12px;}
 .ph-ok{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;background:rgba(255,255,255,.2);padding:9px 14px;}
-/* ===== Aviso de recesso (some sozinho na data de volta) ===== */
-.rc-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
-.rc-tile{aspect-ratio:3/4;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#2a1a1f,#111);}
-.rc-tile:nth-child(2){transform:translateY(18px);}
-.rc-tile b{font-family:var(--display);font-stretch:125%;font-weight:900;font-size:clamp(54px,8vw,92px);line-height:1;color:var(--pink);animation:rcPulse 2.8s ease-in-out infinite;}
-.rc-tile:nth-child(2) b{animation-delay:.4s;}.rc-tile:nth-child(3) b{animation-delay:.8s;}
-.rc-tile span{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:#fff;}
-@keyframes rcPulse{0%,100%{opacity:.55;transform:scale(.94);}50%{opacity:1;transform:scale(1.04);}}
-@media(prefers-reduced-motion:reduce){.rc-tile b{animation:none;}}
-@media(max-width:760px){.rc-tile{aspect-ratio:1/1;}.rc-tile:nth-child(2){transform:none;}.rc-tile span{font-size:9px;letter-spacing:.08em;}}
-.rc-bar{display:block;background:var(--ink);color:#fff;text-align:center;font-size:13px;padding:9px 14px;}
-.rc-bar b{color:var(--pink);}
+/* ===== Pagina de recesso (some sozinha na data de volta) ===== */
+.rc-page{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:36px 18px;color:#fff;background:linear-gradient(135deg,#F6BFC9 0%,var(--pink) 48%,var(--pink-dark) 100%);}
+.rc-logo{font-family:var(--logo);font-weight:500;font-size:44px;letter-spacing:.08em;line-height:1;}
+.rc-logo small{display:block;font-family:var(--sans);font-size:10px;letter-spacing:.28em;text-transform:uppercase;margin-top:8px;}
+.rc-eyebrow{margin-top:44px;font-size:clamp(15px,3.4vw,22px);letter-spacing:.2em;text-transform:uppercase;font-weight:700;}
+.rc-page h1{font-family:var(--display);font-stretch:125%;font-weight:900;font-size:clamp(52px,13vw,140px);line-height:.95;letter-spacing:-.03em;margin:14px 0 20px;color:#fff;}
+.rc-sub{font-size:clamp(17px,2.6vw,23px);line-height:1.4;max-width:620px;margin:0 0 30px;}
+.rc-page .cd-label{margin-bottom:10px;}
+.rc-page .cd{justify-content:center;width:100%;max-width:460px;}
+.rc-page .cd-box{flex:1 1 0;min-width:0;padding:14px 4px 11px;}
+.rc-page .cd-box b{font-size:clamp(32px,7vw,48px);}
+.rc-page .btn{margin-top:34px;font-size:17px;padding:16px 28px;}
+.rc-page .btn svg{width:22px;height:22px;}
+.em-recesso .wa-float,.em-recesso .lead-tab{display:none !important;}
 .nav>a.navpromo{color:var(--pink-dark);font-weight:700;}
 .side-links a.navpromo{color:var(--pink-dark);font-weight:700;}
 .badge.soon{background:var(--ink);color:#fff;}
@@ -659,7 +661,10 @@ async function loadProducts(){
 
 function route(isRefresh){
   var hash = window.location.hash || "#home";
-  if(hash.indexOf("#produto/") === 0){
+  document.documentElement.classList.toggle("em-recesso", emRecesso());
+  if(emRecesso()){
+    renderRecesso();
+  } else if(hash.indexOf("#produto/") === 0){
     renderProductPage(hash.replace("#produto/",""));
   } else if(hash.indexOf("#pagina/") === 0){
     renderPagina(decodeURIComponent(hash.replace("#pagina/","")));
@@ -746,7 +751,7 @@ function sincronizarCarrinho(origem, agora){
   }, agora ? 50 : 1500);
 }
 setTimeout(function(){ try{ if(typeof cart !== "undefined" && cart && cart.length) sincronizarCarrinho("visita"); }catch(e){} }, 5000);
-function popupDesligado(){ try{ if(blackAtiva()) return true; }catch(e){} var p = cfg("popup"); return !!(p && p.ativo === false); }
+function popupDesligado(){ if(emRecesso()) return true; try{ if(blackAtiva()) return true; }catch(e){} var p = cfg("popup"); return !!(p && p.ativo === false); }
 function popupTxt(campo, padrao){ var p = cfg("popup"); return (p && p[campo] && String(p[campo]).trim()) ? String(p[campo]).trim() : padrao; }
 function adbarItensHtml(){
   var a = cfg("avisos");
@@ -854,7 +859,7 @@ function headerHtml(activeKey){
   var currentSearch = document.getElementById("search-input") ? document.getElementById("search-input").value : "";
   return "<div class=\"adbar\"><div class=\"adbar-track\">" +
       adbarItensHtml() +
-    "</div></div>" + (activeKey==="home" ? "" : recessoBarHtml()) +
+    "</div></div>" +
     "<header class=\"header\"><div class=\"wrap\">" +
       "<div class=\"header-row\">" +
         "<div class=\"header-left\">" +
@@ -1280,7 +1285,7 @@ function renderHome(categoryFilter){
   if(_camp){ SEC.promocoes = ""; }
   var _ordem = ordemSecoes(!featured.length);
   if(_ordem.indexOf("viagens") < 0){ var _iD = _ordem.indexOf("destaques"); _ordem.splice(_iD > -1 ? _iD + 1 : 0, 0, "viagens"); }
-  body = recessoHeroHtml() + (_camp ? promoHeroHtml(_camp, true) : "") + _ordem.map(function(k){ return SEC[k] || ""; }).join("");
+  body = (_camp ? promoHeroHtml(_camp, true) : "") + _ordem.map(function(k){ return SEC[k] || ""; }).join("");
   setTimeout(function(){ if(document.getElementById("hero")){ startHeroTimer(); enableHeroSwipe(); } }, 0);
 
   document.getElementById("app").innerHTML = top + body + renderFooter();
@@ -2517,22 +2522,22 @@ function cdHtml(alvo, classe){
   "</div>";
 }
 /* ================= RECESSO (dez/2026) =================
-   Aparece na home (banner com contagem) e como faixa nas outras paginas.
-   Some sozinho em RECESSO_FIM. Pra tirar antes: RECESSO_FIM = 0. */
+   Enquanto durar, o site inteiro (qualquer link) mostra so este aviso. Nenhum produto foi apagado.
+   A loja volta sozinha em RECESSO_FIM. Pra voltar antes: RECESSO_FIM = 0. */
 var RECESSO_FIM = Date.parse("2027-01-04T00:00:00-03:00");
 function emRecesso(){ return Date.now() < RECESSO_FIM; }
-function recessoHeroHtml(){
-  if(!emRecesso()) return "";
-  return "<section class=\"promo-hero rc-hero\"><div class=\"wrap ph-in\"><div>" +
-      "<span class=\"ph-eyebrow\">Estamos em recesso</span>" +
-      "<h2 class=\"ph-title\">Voltamos dia 4/1</h2>" +
-      "<p class=\"ph-sub\">E não vai ser de mãos vazias… Tem várias novidades vindo aí. Consegue adivinhar o que é? 👀</p>" +
-      "<div class=\"cd-label\">O segredo acaba em</div>" + cdHtml(RECESSO_FIM) +
-    "</div><div class=\"rc-tiles\" aria-hidden=\"true\">" +
-      ["Em segredo","Quase lá","Vem aí"].map(function(t){ return "<div class=\"rc-tile\"><b>?</b><span>"+t+"</span></div>"; }).join("") +
-    "</div></div></section>";
+function renderRecesso(){
+  document.title = "Voltamos dia 4/1 · KORPA Moda Fitness Feminina";
+  document.getElementById("app").innerHTML = "<main class=\"rc-page\">" +
+    "<div class=\"rc-logo\">KORPA<small>Moda Fitness Feminina</small></div>" +
+    "<div class=\"rc-eyebrow\">Estamos em recesso</div>" +
+    "<h1>Voltamos dia&nbsp;4/1</h1>" +
+    "<p class=\"rc-sub\">E não vai ser de mãos vazias… Tem várias novidades vindo aí. Consegue adivinhar o que é? 👀</p>" +
+    "<div class=\"cd-label\">O segredo acaba em</div>" + cdHtml(RECESSO_FIM) +
+    "<button class=\"btn white\" onclick=\"duvidaRecesso()\">"+ICON.wa+" Qualquer dúvida, chama no WhatsApp</button>" +
+  "</main>";
 }
-function recessoBarHtml(){ return emRecesso() ? "<a class=\"rc-bar\" href=\"#home\">Estamos em recesso. <b>Voltamos dia 4/1</b> com várias novidades 👀</a>" : ""; }
+function duvidaRecesso(){ window.open("https://wa.me/"+WHATSAPP_NUMBER+"?text="+encodeURIComponent("Olá! Vi no site que a KORPA está em recesso e tenho uma dúvida."), "_blank"); }
 function tickCountdowns(){
   var els = document.querySelectorAll(".cd[data-alvo]");
   if(!els.length) return;
