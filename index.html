@@ -475,12 +475,18 @@ html.ver-todos #todos{display:block;}
 .rc-logo small{display:block;font-family:var(--sans);font-size:10px;letter-spacing:.28em;text-transform:uppercase;margin-top:8px;}
 .rc-eyebrow{margin-top:44px;font-size:clamp(15px,3.4vw,22px);letter-spacing:.2em;text-transform:uppercase;font-weight:700;}
 .rc-page h1{font-family:var(--display);font-stretch:125%;font-weight:900;font-size:clamp(52px,13vw,140px);line-height:.95;letter-spacing:-.03em;margin:14px 0 20px;color:#fff;}
+.rc-sub,.rc-stock{text-wrap:balance;}
 .rc-sub{font-size:clamp(17px,2.6vw,23px);line-height:1.4;max-width:620px;margin:0 0 30px;}
 .rc-page .cd-label{margin-bottom:10px;}
 .rc-page .cd{justify-content:center;width:100%;max-width:460px;}
 .rc-page .cd-box{flex:1 1 0;min-width:0;padding:14px 4px 11px;}
 .rc-page .cd-box b{font-size:clamp(32px,7vw,48px);}
-.rc-page .btn{margin-top:34px;font-size:17px;padding:16px 28px;}
+.rc-stock{font-size:clamp(16px,2.4vw,20px);line-height:1.4;max-width:520px;margin:30px 0 18px;}
+.rc-acts{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;width:100%;}
+.rc-page .btn{font-size:17px;padding:16px 28px;}
+@media(max-width:600px){.rc-page .btn{width:100%;max-width:460px;}.rc-eyebrow{margin-top:28px;}.rc-sub{margin-bottom:22px;}.rc-stock{margin-top:24px;}}
+.rc-bar{display:block;width:100%;border:none;cursor:pointer;background:var(--ink);color:#fff;text-align:center;font-size:13px;padding:9px 14px;}
+.rc-bar b{color:var(--pink);}
 .rc-page .btn svg{width:22px;height:22px;}
 .em-recesso .wa-float,.em-recesso .lead-tab{display:none !important;}
 .nav>a.navpromo{color:var(--pink-dark);font-weight:700;}
@@ -661,8 +667,8 @@ async function loadProducts(){
 
 function route(isRefresh){
   var hash = window.location.hash || "#home";
-  document.documentElement.classList.toggle("em-recesso", emRecesso());
-  if(emRecesso()){
+  document.documentElement.classList.toggle("em-recesso", avisoRecessoNaTela());
+  if(avisoRecessoNaTela()){
     renderRecesso();
   } else if(hash.indexOf("#produto/") === 0){
     renderProductPage(hash.replace("#produto/",""));
@@ -751,7 +757,7 @@ function sincronizarCarrinho(origem, agora){
   }, agora ? 50 : 1500);
 }
 setTimeout(function(){ try{ if(typeof cart !== "undefined" && cart && cart.length) sincronizarCarrinho("visita"); }catch(e){} }, 5000);
-function popupDesligado(){ if(emRecesso()) return true; try{ if(blackAtiva()) return true; }catch(e){} var p = cfg("popup"); return !!(p && p.ativo === false); }
+function popupDesligado(){ if(avisoRecessoNaTela()) return true; try{ if(blackAtiva()) return true; }catch(e){} var p = cfg("popup"); return !!(p && p.ativo === false); }
 function popupTxt(campo, padrao){ var p = cfg("popup"); return (p && p[campo] && String(p[campo]).trim()) ? String(p[campo]).trim() : padrao; }
 function adbarItensHtml(){
   var a = cfg("avisos");
@@ -859,7 +865,7 @@ function headerHtml(activeKey){
   var currentSearch = document.getElementById("search-input") ? document.getElementById("search-input").value : "";
   return "<div class=\"adbar\"><div class=\"adbar-track\">" +
       adbarItensHtml() +
-    "</div></div>" +
+    "</div></div>" + recessoBarHtml() +
     "<header class=\"header\"><div class=\"wrap\">" +
       "<div class=\"header-row\">" +
         "<div class=\"header-left\">" +
@@ -2522,19 +2528,26 @@ function cdHtml(alvo, classe){
   "</div>";
 }
 /* ================= RECESSO (dez/2026) =================
-   Enquanto durar, o site inteiro (qualquer link) mostra so este aviso. Nenhum produto foi apagado.
-   A loja volta sozinha em RECESSO_FIM. Pra voltar antes: RECESSO_FIM = 0. */
+   Enquanto durar, a entrada do site e este aviso em tela cheia, com botao pra ver as pecas que ainda tem.
+   Dentro da loja fica uma faixa no topo. Tudo some sozinho em RECESSO_FIM. Pra tirar antes: RECESSO_FIM = 0. */
 var RECESSO_FIM = Date.parse("2027-01-04T00:00:00-03:00");
 function emRecesso(){ return Date.now() < RECESSO_FIM; }
+var _entrouNaLoja = false; try{ _entrouNaLoja = sessionStorage.getItem("korpa_recesso_loja") === "1"; }catch(e){}
+function avisoRecessoNaTela(){ var h = window.location.hash || "#home"; return emRecesso() && !_entrouNaLoja && h === "#home"; }
+function verPecasRecesso(){ _entrouNaLoja = true; try{ sessionStorage.setItem("korpa_recesso_loja","1"); }catch(e){} route(false); }
+function voltarAvisoRecesso(){ _entrouNaLoja = false; try{ sessionStorage.removeItem("korpa_recesso_loja"); }catch(e){} goHome(); }
+function recessoBarHtml(){ return emRecesso() ? "<button class=\"rc-bar\" onclick=\"voltarAvisoRecesso()\">Estamos em recesso. <b>Voltamos dia 4/1</b> com várias novidades 👀</button>" : ""; }
 function renderRecesso(){
   document.title = "Voltamos dia 4/1 · KORPA Moda Fitness Feminina";
   document.getElementById("app").innerHTML = "<main class=\"rc-page\">" +
     "<div class=\"rc-logo\">KORPA<small>Moda Fitness Feminina</small></div>" +
     "<div class=\"rc-eyebrow\">Estamos em recesso</div>" +
     "<h1>Voltamos dia&nbsp;4/1</h1>" +
-    "<p class=\"rc-sub\">E não vai ser de mãos vazias… Tem várias novidades vindo aí. Consegue adivinhar o que é? 👀</p>" +
+    "<p class=\"rc-sub\">Com várias novidades… Consegue adivinhar o que vem aí? 👀</p>" +
     "<div class=\"cd-label\">O segredo acaba em</div>" + cdHtml(RECESSO_FIM) +
-    "<button class=\"btn white\" onclick=\"duvidaRecesso()\">"+ICON.wa+" Qualquer dúvida, chama no WhatsApp</button>" +
+    "<p class=\"rc-stock\">Você ainda pode garantir algo do nosso estoque <b>antes da renovação da coleção nova</b>.</p>" +
+    "<div class=\"rc-acts\"><button class=\"btn white\" onclick=\"verPecasRecesso()\">Ver o que ainda tem</button>" +
+    "<button class=\"btn outw\" onclick=\"duvidaRecesso()\">"+ICON.wa+" Dúvidas? Chama no WhatsApp</button></div>" +
   "</main>";
 }
 function duvidaRecesso(){ window.open("https://wa.me/"+WHATSAPP_NUMBER+"?text="+encodeURIComponent("Olá! Vi no site que a KORPA está em recesso e tenho uma dúvida."), "_blank"); }
