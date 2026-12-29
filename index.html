@@ -927,6 +927,7 @@ function closeSearch(){
   if(had) renderHome(null);
 }
 function scrollToAll(){
+  entrarNaLoja();
   document.documentElement.classList.add("ver-todos");
   if((window.location.hash||"#home") !== "#home"){ window.location.hash = "#home"; setTimeout(scrollToAll, 80); return; }
   var el = document.getElementById("todos");
@@ -2534,7 +2535,8 @@ var RECESSO_FIM = Date.parse("2027-01-04T00:00:00-03:00");
 function emRecesso(){ return Date.now() < RECESSO_FIM; }
 var _entrouNaLoja = false; try{ _entrouNaLoja = sessionStorage.getItem("korpa_recesso_loja") === "1"; }catch(e){}
 function avisoRecessoNaTela(){ var h = window.location.hash || "#home"; return emRecesso() && !_entrouNaLoja && h === "#home"; }
-function verPecasRecesso(){ _entrouNaLoja = true; try{ sessionStorage.setItem("korpa_recesso_loja","1"); }catch(e){} route(false); }
+function entrarNaLoja(){ if(!emRecesso() || _entrouNaLoja) return; _entrouNaLoja = true; try{ sessionStorage.setItem("korpa_recesso_loja","1"); }catch(e){} }
+function verPecasRecesso(){ entrarNaLoja(); route(false); scrollToAll(); }
 function voltarAvisoRecesso(){ _entrouNaLoja = false; try{ sessionStorage.removeItem("korpa_recesso_loja"); }catch(e){} goHome(); }
 function recessoBarHtml(){ return emRecesso() ? "<button class=\"rc-bar\" onclick=\"voltarAvisoRecesso()\">Estamos em recesso. <b>Voltamos dia 4/1</b> com várias novidades 👀</button>" : ""; }
 function renderRecesso(){
